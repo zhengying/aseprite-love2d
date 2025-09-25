@@ -1,6 +1,6 @@
 # Aseprite Love2D Port - Project Structure
 
-This document outlines the complete structure of the Love2D port of AsepriteDotNet.
+This document outlines the structure of the Love2D port of AsepriteDotNet.
 
 ## Directory Structure
 
@@ -8,54 +8,45 @@ This document outlines the complete structure of the Love2D port of AsepriteDotN
 aseprite-love2d/
 ├── init.lua                    # Main entry point and convenience functions
 ├── README.md                   # Comprehensive documentation
-├── STRUCTURE.md               # This file - project structure overview
+├── STRUCTURE.md                # This file - project structure overview
 │
-├── io/                        # Input/Output modules
-│   ├── AsepriteBinaryReader.lua   # Binary data reading utilities
-│   └── AsepriteFileLoader.lua     # Main file parsing logic
+├── src/                        # Source modules
+│   ├── aseprite.lua            # Core Aseprite data structures and types
+│   ├── binary_reader.lua       # Binary data reader utilities
+│   ├── common.lua              # Shared utility functions
+│   ├── document.lua            # Low-level file and chunk structures
+│   ├── file_loader.lua         # Main Aseprite file parsing logic
+│   ├── processor.lua           # Love2D conversions (images, quads, animations, sprites)
+│   └── types.lua               # Constants, enums, and helpers
 │
-├── aseprite/                  # Core Aseprite data structures
-│   ├── init.lua               # Main Aseprite data types (AsepriteFile, etc.)
-│   ├── document/              # Document-level structures
-│   │   └── init.lua           # Properties and headers (FileHeader, etc.)
-│   └── types/                 # Type definitions and constants
-│       └── init.lua           # Enums, constants, and type utilities
-│
-├── compression/               # Compression utilities
-│   └── zlib.lua              # Zlib decompression support
-│
-├── common/                    # Common utilities
-│   └── init.lua              # Shared utility functions
-│
-├── love2d/                    # Love2D-specific modules
-│   └── processor.lua         # Converts Aseprite data to Love2D objects
-│
-└── examples/                  # Example projects
-    ├── basic_sprite/          # Simple sprite loading example
+└── examples/                   # Example projects
+    ├── basic_sprite/           # Simple sprite loading example
+    │   ├── character.aseprite
+    │   ├── conf.lua
     │   └── main.lua
-    └── sprite_sheet/          # Advanced sprite sheet example
+    └── sprite_sheet/           # Advanced sprite sheet example
+        ├── character.aseprite
         └── main.lua
 ```
 
 ## Module Overview
 
-### Core Parsing (`io/`)
+### Core Parsing (src/)
 
-**AsepriteBinaryReader.lua**
+**binary_reader.lua**
 - Handles binary data reading with proper endianness
-- Supports all Aseprite data types (bytes, words, dwords, strings, etc.)
-- Manages file seeking and compression
-- Provides Love2D-compatible data reading
+- Supports Aseprite data types (bytes, words, dwords, strings)
+- Provides file seeking and buffer utilities
 
-**AsepriteFileLoader.lua**
+**file_loader.lua**
 - Main file parsing logic
-- Reads file headers and validates format
-- Processes all chunk types (layers, cels, tags, palette, etc.)
+- Reads and validates headers
+- Processes all chunk types (layers, cels, tags, palette, slices, tilesets, user data)
 - Handles frame iteration and data collection
 
-### Data Structures (`aseprite/`)
+### Data Structures (src/)
 
-**init.lua** - Core Aseprite objects:
+**aseprite.lua** - Core Aseprite objects:
 - `AsepriteFile` - Main file container
 - `AsepriteFrame` - Individual animation frames
 - `AsepriteLayer` - Layer hierarchy (Image, Group, Tilemap)
@@ -66,17 +57,17 @@ aseprite-love2d/
 - `AsepritePalette` - Color palettes
 - `AsepriteUserData` - Custom metadata
 
-**document/init.lua** - Low-level structures:
+**document.lua** - Low-level structures:
 - File and frame headers
 - Chunk headers and properties
-- All property structures for different chunk types
+- Property structures for different chunk types
 
-**types/init.lua** - Constants and utilities:
+**types.lua** - Constants and utilities:
 - Magic numbers and chunk type constants
 - Layer, cel, and blend mode enums
 - Flag definitions and helper functions
 
-### Love2D Integration (`love2d/`)
+### Love2D Integration (src/)
 
 **processor.lua** - Love2D conversion:
 - Converts pixel data to Love2D ImageData/Images with pixel-perfect filtering
@@ -85,49 +76,31 @@ aseprite-love2d/
 - Generates Love2D Quads for frame access
 - Builds animation data from Aseprite tags
 - Provides complete sprite objects with playback methods
-- Automatic nearest-neighbor filtering for crisp pixel art rendering
+- Nearest-neighbor filtering for crisp pixel art rendering
 
-### Utilities
+### Utilities (src/)
 
-**compression/zlib.lua**
-- Zlib decompression using Love2D's built-in functions
-- Fallback error handling for unsupported compression
-
-**common/init.lua**
+**common.lua**
 - Shared utility functions
-- Common data structures and helpers
+- Zlib decompression helper via Love2D's `love.data.decompress`
 
-## Key Features Implemented
+## Key Updates Compared to Earlier Layouts
 
-### ✅ Complete Aseprite Format Support
-- All chunk types (Layer, Cel, Tags, Palette, Slice, Tileset, User Data)
-- All color depths (8-bit indexed, 16-bit grayscale, 32-bit RGBA)
-- Compression support (Zlib)
-- Layer compositing with blend modes and opacity
-- Animation timing and loop directions
-
-### ✅ Love2D Integration
-- Native Love2D Image and Quad generation
-- Sprite sheet creation with optimal packing
-- Animation system with proper timing
-- Blend mode conversion (where supported)
-- Memory-efficient pixel data handling
-
-### ✅ Developer Experience
-- Simple API for basic usage (`loadSprite()`)
-- Advanced API for custom processing
-- Comprehensive documentation with examples
-- Error handling and debugging support
-- Performance optimizations for Love2D
+- Consolidated modules under `src/` instead of nested directories like `io/`, `aseprite/`, `compression/`, and `love2d/`
+- `init.lua` now uses module-relative requires derived from `(...)`, e.g., `require(path .. ".src.file_loader")`
+- Added LuaCATS annotations across core modules (`document.lua`, `file_loader.lua`, `processor.lua`, `types.lua`, `init.lua`) to improve IDE tooling and type hints
+- Fixed inconsistent references to decompression helpers to consistently use Love2D's `love.data.decompress`
 
 ## Usage Patterns
 
 ### Simple Usage
 ```lua
 local AsepriteLove2D = require('aseprite-love2d')
-local sprite = AsepriteLove2D.loadSprite("character.aseprite")
-sprite:setAnimation("walk")
-sprite:play()
+local sprite, err = AsepriteLove2D.loadSprite("character.aseprite")
+if sprite then
+  sprite:setAnimation("walk")
+  sprite:play()
+end
 ```
 
 ### Advanced Usage
@@ -138,27 +111,15 @@ local animations = AsepriteLove2D.createAnimations(asepriteFile)
 -- Custom sprite management...
 ```
 
-## Performance Characteristics
-
-- **Memory Efficient**: Converts data to Love2D's native formats
-- **CPU Optimized**: Minimal processing during gameplay
-- **GPU Friendly**: Uses Love2D's optimized rendering pipeline
-- **Scalable**: Supports both single sprites and sprite sheets
-
 ## Compatibility
 
-- **Love2D Version**: 11.0+ (uses modern Love2D APIs)
-- **Aseprite Version**: All versions (follows official file format spec)
-- **Platforms**: All platforms supported by Love2D
-- **Color Modes**: RGBA, Grayscale+Alpha, Indexed (with conversion)
+- Love2D Version: 11.0+ (uses modern Love2D APIs including `love.data.decompress`)
+- Aseprite: Supports official file format features
+- Platforms: All platforms supported by Love2D
 
 ## Extension Points
 
-The architecture allows for easy extension:
-
-1. **Custom Processors**: Add new Love2D conversion methods
-2. **Additional Chunk Types**: Extend parsing for new Aseprite features
-3. **Output Formats**: Create new sprite object types
-4. **Optimization**: Add caching or streaming for large files
-
-This port maintains the same level of detail and functionality as the original C# implementation while being fully adapted for Love2D's ecosystem and performance characteristics.
+- Custom processors for alternative outputs
+- Additional chunk types as Aseprite evolves
+- New sprite object types and animation systems
+- Performance enhancements (caching, streaming)

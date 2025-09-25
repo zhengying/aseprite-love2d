@@ -10,6 +10,23 @@ Document.AsepriteFileHeader = {}
 Document.AsepriteFileHeader.__index = Document.AsepriteFileHeader
 Document.AsepriteFileHeader.STRUCT_SIZE = 128
 
+---@class Document.AsepriteFileHeader
+---@field fileSize integer
+---@field magicNumber integer
+---@field frameCount integer
+---@field canvasWidth integer
+---@field canvasHeight integer
+---@field depth integer
+---@field flags integer
+---@field speed integer
+---@field transparentIndex integer
+---@field numberOfColors integer
+---@field pixelWidth integer
+---@field pixelHeight integer
+---@field gridX integer
+---@field gridY integer
+---@field gridWidth integer
+---@field gridHeight integer
 function Document.AsepriteFileHeader.new()
     return setmetatable({
         fileSize = 0,           -- uint32 (4 bytes)
@@ -74,6 +91,12 @@ Document.AsepriteFrameHeader = {}
 Document.AsepriteFrameHeader.__index = Document.AsepriteFrameHeader
 Document.AsepriteFrameHeader.STRUCT_SIZE = 16
 
+---@class Document.AsepriteFrameHeader
+---@field length integer
+---@field magicNumber integer
+---@field oldChunkCount integer
+---@field duration integer
+---@field newChunkCount integer
 function Document.AsepriteFrameHeader.new()
     return setmetatable({
         length = 0,         -- uint32 (4 bytes)
@@ -106,6 +129,9 @@ Document.AsepriteChunkHeader = {}
 Document.AsepriteChunkHeader.__index = Document.AsepriteChunkHeader
 Document.AsepriteChunkHeader.STRUCT_SIZE = 6
 
+---@class Document.AsepriteChunkHeader
+---@field size integer
+---@field chunkType integer
 function Document.AsepriteChunkHeader.new()
     return setmetatable({
         size = 0,       -- uint32 (4 bytes)
@@ -113,6 +139,8 @@ function Document.AsepriteChunkHeader.new()
     }, Document.AsepriteChunkHeader)
 end
 
+---@param reader AsepriteBinaryReader
+---@return Document.AsepriteChunkHeader
 function Document.AsepriteChunkHeader.readFrom(reader)
     local header = Document.AsepriteChunkHeader.new()
     
@@ -139,6 +167,8 @@ function Document.AsepriteCelProperties.new()
     }, Document.AsepriteCelProperties)
 end
 
+---@param reader AsepriteBinaryReader
+---@return Document.AsepriteCelProperties
 function Document.AsepriteCelProperties.readFrom(reader)
     local props = Document.AsepriteCelProperties.new()
     
@@ -167,6 +197,8 @@ function Document.AsepriteImageCelProperties.new()
     }, Document.AsepriteImageCelProperties)
 end
 
+---@param reader AsepriteBinaryReader
+---@return Document.AsepriteImageCelProperties
 function Document.AsepriteImageCelProperties.readFrom(reader)
     local props = Document.AsepriteImageCelProperties.new()
     
@@ -194,6 +226,8 @@ function Document.AsepriteLayerProperties.new()
     }, Document.AsepriteLayerProperties)
 end
 
+---@param reader AsepriteBinaryReader
+---@return Document.AsepriteLayerProperties
 function Document.AsepriteLayerProperties.readFrom(reader)
     local props = Document.AsepriteLayerProperties.new()
     
@@ -316,6 +350,8 @@ function Document.AsepriteUserDataProperties.new()
     }, Document.AsepriteUserDataProperties)
 end
 
+---@param reader AsepriteBinaryReader
+---@return Document.AsepriteUserDataProperties
 function Document.AsepriteUserDataProperties.readFrom(reader)
     local props = Document.AsepriteUserDataProperties.new()
     
@@ -338,6 +374,8 @@ function Document.AsepriteSliceProperties.new()
     }, Document.AsepriteSliceProperties)
 end
 
+---@param reader AsepriteBinaryReader
+---@return Document.AsepriteSliceProperties
 function Document.AsepriteSliceProperties.readFrom(reader)
     local props = Document.AsepriteSliceProperties.new()
     
@@ -364,6 +402,8 @@ function Document.AsepriteSliceKeyProperties.new()
     }, Document.AsepriteSliceKeyProperties)
 end
 
+---@param reader AsepriteBinaryReader
+---@return Document.AsepriteSliceKeyProperties
 function Document.AsepriteSliceKeyProperties.readFrom(reader)
     local props = Document.AsepriteSliceKeyProperties.new()
     
@@ -390,6 +430,8 @@ function Document.AsepriteNinePatchProperties.new()
     }, Document.AsepriteNinePatchProperties)
 end
 
+---@param reader AsepriteBinaryReader
+---@return Document.AsepriteNinePatchProperties
 function Document.AsepriteNinePatchProperties.readFrom(reader)
     local props = Document.AsepriteNinePatchProperties.new()
     
@@ -413,6 +455,8 @@ function Document.AsepritePivotProperties.new()
     }, Document.AsepritePivotProperties)
 end
 
+---@param reader AsepriteBinaryReader
+---@return Document.AsepritePivotProperties
 function Document.AsepritePivotProperties.readFrom(reader)
     local props = Document.AsepritePivotProperties.new()
     
@@ -440,6 +484,8 @@ function Document.AsepriteTilesetProperties.new()
     }, Document.AsepriteTilesetProperties)
 end
 
+---@param reader AsepriteBinaryReader
+---@return Document.AsepriteTilesetProperties
 function Document.AsepriteTilesetProperties.readFrom(reader)
     local props = Document.AsepriteTilesetProperties.new()
     

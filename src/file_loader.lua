@@ -17,11 +17,13 @@ local Document = require(path .. "src.document")
 local Types = require(path .. "src.types")
 local Aseprite = require(path .. "src.aseprite")
 local Common = require(path .. "src.common")
-local zlib = require(path .. "src.zlib")
 
+---@class AsepriteFileLoader
 local AsepriteFileLoader = {}
 
 -- Load an Aseprite file from a file path
+---@param filePath string
+---@return Aseprite.AsepriteFile
 function AsepriteFileLoader.fromFile(filePath)
     local fileData = love.filesystem.read(filePath)
     if not fileData then
@@ -41,6 +43,9 @@ function AsepriteFileLoader.fromFile(filePath)
 end
 
 -- Load an Aseprite file from binary data
+---@param data string
+---@param fileName? string
+---@return Aseprite.AsepriteFile
 function AsepriteFileLoader.fromData(data, fileName)
     fileName = fileName or "sprite"
     local reader = AsepriteBinaryReader.new(data)
@@ -49,6 +54,8 @@ function AsepriteFileLoader.fromData(data, fileName)
 end
 
 -- Read only tags from an Aseprite file
+---@param filePath string
+---@return Aseprite.AsepriteTag[]
 function AsepriteFileLoader.readTags(filePath)
     local fileData = love.filesystem.read(filePath)
     if not fileData then
@@ -124,6 +131,9 @@ function AsepriteFileLoader.readTags(filePath)
 end
 
 -- Main file loading function
+---@param reader AsepriteBinaryReader
+---@param fileName string
+---@return Aseprite.AsepriteFile
 function AsepriteFileLoader.loadFile(reader, fileName)
     local warnings = {}
     
@@ -203,6 +213,18 @@ function AsepriteFileLoader.loadFile(reader, fileName)
 end
 
 -- Read a single frame
+---@param reader AsepriteBinaryReader
+---@param frameNum integer
+---@param fileName string
+---@param fileHeader Document.AsepriteFileHeader
+---@param layers Aseprite.AsepriteLayer[]
+---@param tags Aseprite.AsepriteTag[]
+---@param slices Aseprite.AsepriteSlice[]
+---@param tilesets Aseprite.AsepriteTileset[]
+---@param palette Aseprite.AsepritePalette
+---@param spriteUserData Aseprite.AsepriteUserData
+---@param warnings string[]
+---@return { frame: Aseprite.AsepriteFrame, layers: Aseprite.AsepriteLayer[], tags: Aseprite.AsepriteTag[], slices: Aseprite.AsepriteSlice[], tilesets: Aseprite.AsepriteTileset[], palette: Aseprite.AsepritePalette, spriteUserData: Aseprite.AsepriteUserData }
 function AsepriteFileLoader.readFrame(reader, frameNum, fileName, fileHeader, layers, tags, slices, tilesets, palette, spriteUserData, warnings)
     local cels = {}
     local paletteRead = false
@@ -306,6 +328,10 @@ function AsepriteFileLoader.readFrame(reader, frameNum, fileName, fileHeader, la
 end
 
 -- Chunk reading functions
+---@param reader AsepriteBinaryReader
+---@param layers Aseprite.AsepriteLayer[]
+---@param tilesets Aseprite.AsepriteTileset[]
+---@return Aseprite.AsepriteLayer
 function AsepriteFileLoader.readLayerChunk(reader, layers, tilesets)
     local layerProps = Document.AsepriteLayerProperties.readFrom(reader)
     local nameLen = reader:readWord()
@@ -331,6 +357,11 @@ function AsepriteFileLoader.readLayerChunk(reader, layers, tilesets)
     return layer
 end
 
+---@param reader AsepriteBinaryReader
+---@param chunkEnd integer
+---@param layers Aseprite.AsepriteLayer[]
+---@param cels Aseprite.AsepriteCel[]
+---@return Aseprite.AsepriteCel
 function AsepriteFileLoader.readCelChunk(reader, chunkEnd, layers, cels)
     local celProps = Document.AsepriteCelProperties.readFrom(reader)
     
@@ -348,7 +379,7 @@ function AsepriteFileLoader.readCelChunk(reader, chunkEnd, layers, cels)
         
         -- Decompress if needed
         if celProps.celType == Types.ASE_CEL_TYPE_COMPRESSED then
-            pixelData = zlib.decompress(pixelData)
+            pixelData = Common.decompress(pixelData)
         end
         
         cel = Aseprite.AsepriteImageCel.new(celProps.layerIndex, celProps.x, celProps.y, celProps.opacity, celProps.zIndex, imageCelProps.width, imageCelProps.height, pixelData)
@@ -368,7 +399,7 @@ function AsepriteFileLoader.readCelChunk(reader, chunkEnd, layers, cels)
         
         local dataLength = chunkEnd - reader:getPosition()
         local tileData = reader:readBytes(dataLength)
-        tileData = Compression.zlib.decompress(tileData)
+        tileData = Common.decompress(tileData)
         
         cel = Aseprite.AsepriteTilemapCel.new(celProps.layerIndex, celProps.x, celProps.y, celProps.opacity, celProps.zIndex,
                                             imageCelProps.width, imageCelProps.height, 
@@ -380,6 +411,8 @@ function AsepriteFileLoader.readCelChunk(reader, chunkEnd, layers, cels)
     return cel
 end
 
+---@param reader AsepriteBinaryReader
+---@param tags Aseprite.AsepriteTag[]
 function AsepriteFileLoader.readTagsChunk(reader, tags)
     local tagCount = reader:readWord()
     reader:skip(8) -- Reserved bytes
@@ -396,6 +429,8 @@ function AsepriteFileLoader.readTagsChunk(reader, tags)
     end
 end
 
+---@param reader AsepriteBinaryReader
+---@param palette Aseprite.AsepritePalette
 function AsepriteFileLoader.readPaletteChunk(reader, palette)
     local paletteProps = Document.AsepritePaletteProperties.readFrom(reader)
     
@@ -422,6 +457,11 @@ function AsepriteFileLoader.readPaletteChunk(reader, palette)
     end
 end
 
+---@param reader AsepriteBinaryReader
+---@param currentUserData Aseprite.AsepriteUserData|nil
+---@param lastReadChunkType integer
+---@param tags Aseprite.AsepriteTag[]
+---@param spriteUserData Aseprite.AsepriteUserData
 function AsepriteFileLoader.readUserDataChunk(reader, currentUserData, lastReadChunkType, tags, spriteUserData)
     local flags = reader:readDword()
     local text = ""
@@ -455,6 +495,8 @@ function AsepriteFileLoader.readUserDataChunk(reader, currentUserData, lastReadC
     end
 end
 
+---@param reader AsepriteBinaryReader
+---@param slices Aseprite.AsepriteSlice[]
 function AsepriteFileLoader.readSliceChunk(reader, slices)
     local sliceProps = Document.AsepriteSliceProperties.readFrom(reader)
     local sliceName = reader:readStringWithLength(sliceProps.nameLen)
@@ -484,6 +526,8 @@ function AsepriteFileLoader.readSliceChunk(reader, slices)
     table.insert(slices, slice)
 end
 
+---@param reader AsepriteBinaryReader
+---@param tilesets Aseprite.AsepriteTileset[]
 function AsepriteFileLoader.readTilesetChunk(reader, tilesets)
     local tilesetProps = Document.AsepriteTilesetProperties.readFrom(reader)
     local tilesetName = reader:readStringWithLength(tilesetProps.nameLen)
@@ -501,7 +545,7 @@ function AsepriteFileLoader.readTilesetChunk(reader, tilesets)
     if Common.hasFlag(tilesetProps.flags, Types.ASE_TILESET_FLAGS_EMBEDDED) then
         local dataLength = reader:readDword()
         local compressedData = reader:readBytes(dataLength)
-        local pixelData = Compression.zlib.decompress(compressedData)
+        local pixelData = Common.decompress(compressedData)
         
         -- Convert raw pixel data to structured format
         -- This would need to be adapted based on color depth
@@ -514,6 +558,9 @@ function AsepriteFileLoader.readTilesetChunk(reader, tilesets)
     table.insert(tilesets, tileset)
 end
 
+---@param reader AsepriteBinaryReader
+---@param chunkType integer
+---@param palette Aseprite.AsepritePalette
 function AsepriteFileLoader.readOldPaletteChunk(reader, chunkType, palette)
     local packets = reader:readWord()
     local skip = 0

@@ -1,39 +1,65 @@
 --[[
-AsepriteLove2D - A Lua library for loading Aseprite files in Love2D
-This library provides functionality to load and parse Aseprite files, maintaining compatibility
+AsepriteLove2D - A Love2D port of AsepriteDotNet
+Copyright (c) 2024. Licensed under the MIT license.
+
+A comprehensive Aseprite file parser for Love2D that maintains the same granularity
 as the original C# implementation while adapting output types for Love2D.
 ]]
 
--- Get the module path using the standard Love2D pattern
-local path = (...):gsub("%.init$", "")
-
+---@class AsepriteLove2D
+---@field AsepriteFileLoader AsepriteFileLoader
+---@field AsepriteBinaryReader AsepriteBinaryReader
+---@field Processor Processor
+---@field Common table
 local AsepriteLove2D = {}
 
--- Core parsing modules
-AsepriteLove2D.AsepriteFileLoader = require(path .. '.src.file_loader')
-AsepriteLove2D.AsepriteBinaryReader = require(path .. '.src.binary_reader')
+-- Get the directory where this init.lua file is located
+--- Helper function to require modules relative to this library
 
--- Data structures
-AsepriteLove2D.Types = require(path .. '.src.types')
-AsepriteLove2D.Document = require(path .. '.src.document')
-AsepriteLove2D.Aseprite = require(path .. '.src.aseprite')
+local path = (...):gsub("%.init$", "")
 
--- Love2D-specific processors
-AsepriteLove2D.Processor = require(path .. '.src.processor')
-
--- Common utilities
-AsepriteLove2D.Common = require(path .. '.src.common')
-
--- Convenience functions
-function AsepriteLove2D.loadFile(path)
-    return AsepriteLove2D.AsepriteFileLoader.fromFile(path)
+-- Helper function to require modules relative to this library using dotted require paths
+local function requireLib(moduleName)
+    return require(path .. ".src." .. moduleName)
 end
 
+-- Core parsing modules
+---@type AsepriteFileLoader
+local AsepriteFileLoader = requireLib('file_loader')
+---@type AsepriteBinaryReader
+local AsepriteBinaryReader = requireLib('binary_reader')
+
+-- Data structures
+local AsepriteStructures = requireLib('aseprite')
+
+-- Make them available
+AsepriteLove2D.AsepriteFileLoader = AsepriteFileLoader
+AsepriteLove2D.AsepriteBinaryReader = AsepriteBinaryReader
+
+-- Love2D-specific processors
+---@type Processor
+AsepriteLove2D.Processor = requireLib('processor')
+
+-- Common utilities
+---@type table
+AsepriteLove2D.Common = requireLib('common')
+
+-- Convenience functions
+---@param path string
+---@return Aseprite.AsepriteFile
+function AsepriteLove2D.loadFile(path)
+    return AsepriteFileLoader.fromFile(path)
+end
+
+---@param fileData string
+---@return Aseprite.AsepriteFile
 function AsepriteLove2D.loadFileData(fileData)
-    return AsepriteLove2D.AsepriteFileLoader.fromData(fileData)
+    return AsepriteFileLoader.fromData(fileData)
 end
 
 -- Load an Aseprite file and return a Love2D sprite object
+---@param path string
+---@return Processor.Sprite|nil, string|nil
 function AsepriteLove2D.loadSprite(path)
     local success, result = pcall(AsepriteLove2D.loadFile, path)
     if success and result then
@@ -45,6 +71,8 @@ function AsepriteLove2D.loadSprite(path)
 end
 
 -- Load an Aseprite file from binary data and return a Love2D sprite object
+---@param fileData string
+---@return Processor.Sprite|nil
 function AsepriteLove2D.loadSpriteFromData(fileData)
     local asepriteFile = AsepriteLove2D.loadFileData(fileData)
     if asepriteFile then
@@ -54,15 +82,22 @@ function AsepriteLove2D.loadSpriteFromData(fileData)
 end
 
 -- Create a sprite sheet and quads from parsed Aseprite data
+---@param asepriteFile Aseprite.AsepriteFile
+---@param padding? integer
+---@return love.Image, love.Quad[]
 function AsepriteLove2D.createSpriteSheet(asepriteFile, padding)
     return AsepriteLove2D.Processor.createSpriteSheet(asepriteFile, padding)
 end
 
 -- Create animations data from parsed Aseprite data
+---@param asepriteFile Aseprite.AsepriteFile
+---@return table<string, Processor.Animation>
 function AsepriteLove2D.createAnimations(asepriteFile)
     return AsepriteLove2D.Processor.createAnimations(asepriteFile)
 end
 
+---@param path string
+---@return Aseprite.AsepriteTag[]
 function AsepriteLove2D.readTags(path)
     return AsepriteLove2D.AsepriteFileLoader.readTags(path)
 end

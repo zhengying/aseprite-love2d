@@ -1,59 +1,124 @@
 -- Love2D Aseprite Processor
 -- Converts parsed Aseprite data into Love2D-compatible formats
 
+---@class Processor
 local Processor = {}
 
--- Convert RGBA pixel data to Love2D ImageData
+-- -- Convert RGBA pixel data to Love2D ImageData
+-- ---@param pixelData string|love.Data|userdata
+-- ---@param width integer
+-- ---@param height integer
+-- ---@param colorDepth integer # 8=indexed, 16=grayscale, 32=rgba
+-- ---@return love.ImageData
+-- function Processor.createImageData(pixelData, width, height, colorDepth)
+--     -- Convert Love2D Data object to string if needed
+--     if type(pixelData) == "userdata" then
+--         pixelData = pixelData:getString()
+--     end
+    
+--     local imageData = love.image.newImageData(width, height)
+    
+--     if colorDepth == 32 then
+--         -- RGBA format (4 bytes per pixel)
+--         for y = 0, height - 1 do
+--             for x = 0, width - 1 do
+--                 local index = (y * width + x) * 4
+--                 local r = string.byte(pixelData, index + 1) or 0
+--                 local g = string.byte(pixelData, index + 2) or 0
+--                 local b = string.byte(pixelData, index + 3) or 0
+--                 local a = string.byte(pixelData, index + 4) or 255
+                
+--                 imageData:setPixel(x, y, r / 255, g / 255, b / 255, a / 255)
+--             end
+--         end
+--     elseif colorDepth == 16 then
+--         -- Grayscale + Alpha format (2 bytes per pixel)
+--         for y = 0, height - 1 do
+--             for x = 0, width - 1 do
+--                 local index = (y * width + x) * 2
+--                 local gray = string.byte(pixelData, index + 1) or 0
+--                 local a = string.byte(pixelData, index + 2) or 255
+                
+--                 imageData:setPixel(x, y, gray / 255, gray / 255, gray / 255, a / 255)
+--             end
+--         end
+--     elseif colorDepth == 8 then
+--         -- Indexed color format (1 byte per pixel)
+--         -- Note: This requires a palette to convert properly
+--         -- For now, treat as grayscale
+--         for y = 0, height - 1 do
+--             for x = 0, width - 1 do
+--                 local index = y * width + x
+--                 local gray = string.byte(pixelData, index + 1) or 0
+                
+--                 imageData:setPixel(x, y, gray / 255, gray / 255, gray / 255, 1.0)
+--             end
+--         end
+--     end
+    
+--     return imageData
+-- end
+
+local ffi = require("ffi")
+
+---@param pixelData string|love.Data|userdata
+---@param width integer
+---@param height integer
+---@param colorDepth integer # 8=indexed, 16=grayscale+alpha, 32=rgba
+---@return love.ImageData
 function Processor.createImageData(pixelData, width, height, colorDepth)
-    -- Convert Love2D Data object to string if needed
-    if type(pixelData) == "userdata" then
+    -- Normalize to raw Lua string if needed
+    if type(pixelData) == "userdata" or type(pixelData) == "love.Data" then
         pixelData = pixelData:getString()
     end
-    
-    local imageData = love.image.newImageData(width, height)
-    
+
+    local inPtr  = ffi.cast("const uint8_t*", pixelData)
+    local outLen = width * height * 4
+
+    -- Allocate ByteData for output and grab pointer
+    local byteData = love.data.newByteData(outLen)
+    local outPtr   = ffi.cast("uint8_t*", byteData:getFFIPointer())
+
     if colorDepth == 32 then
-        -- RGBA format (4 bytes per pixel)
-        for y = 0, height - 1 do
-            for x = 0, width - 1 do
-                local index = (y * width + x) * 4
-                local r = string.byte(pixelData, index + 1) or 0
-                local g = string.byte(pixelData, index + 2) or 0
-                local b = string.byte(pixelData, index + 3) or 0
-                local a = string.byte(pixelData, index + 4) or 255
-                
-                imageData:setPixel(x, y, r / 255, g / 255, b / 255, a / 255)
-            end
-        end
+        -- Direct copy (already RGBA8)
+        ffi.copy(outPtr, inPtr, outLen)
+
     elseif colorDepth == 16 then
-        -- Grayscale + Alpha format (2 bytes per pixel)
-        for y = 0, height - 1 do
-            for x = 0, width - 1 do
-                local index = (y * width + x) * 2
-                local gray = string.byte(pixelData, index + 1) or 0
-                local a = string.byte(pixelData, index + 2) or 255
-                
-                imageData:setPixel(x, y, gray / 255, gray / 255, gray / 255, a / 255)
-            end
+        -- Grayscale + Alpha → expand to RGBA
+        local src = 0
+        local dst = 0
+        for i = 0, width * height - 1 do
+            local gray = inPtr[src]; src = src + 1
+            local a    = inPtr[src]; src = src + 1
+
+            outPtr[dst] = gray; dst = dst + 1
+            outPtr[dst] = gray; dst = dst + 1
+            outPtr[dst] = gray; dst = dst + 1
+            outPtr[dst] = a;    dst = dst + 1
         end
+
     elseif colorDepth == 8 then
-        -- Indexed color format (1 byte per pixel)
-        -- Note: This requires a palette to convert properly
-        -- For now, treat as grayscale
-        for y = 0, height - 1 do
-            for x = 0, width - 1 do
-                local index = y * width + x
-                local gray = string.byte(pixelData, index + 1) or 0
-                
-                imageData:setPixel(x, y, gray / 255, gray / 255, gray / 255, 1.0)
-            end
+        -- Indexed (no palette → treat as grayscale)
+        local src = 0
+        local dst = 0
+        for i = 0, width * height - 1 do
+            local gray = inPtr[src]; src = src + 1
+
+            outPtr[dst] = gray; dst = dst + 1
+            outPtr[dst] = gray; dst = dst + 1
+            outPtr[dst] = gray; dst = dst + 1
+            outPtr[dst] = 255;  dst = dst + 1
         end
     end
-    
-    return imageData
+
+    -- Create ImageData directly from ByteData (no extra copy)
+    return love.image.newImageData(width, height, "rgba8", byteData)
 end
 
 -- Convert Aseprite cel to Love2D Image
+---@param cel Aseprite.AsepriteCel
+---@param asepriteFile Aseprite.AsepriteFile
+---@return love.Image|nil
 function Processor.celToImage(cel, asepriteFile)
     if cel.celType ~= 0 and cel.celType ~= 2 then -- Only ASE_CEL_TYPE_RAW or ASE_CEL_TYPE_COMPRESSED
         return nil -- Only image cels can be converted to images
@@ -74,6 +139,10 @@ function Processor.celToImage(cel, asepriteFile)
 end
 
 -- Create a quad for a specific frame/cel
+---@param cel Aseprite.AsepriteCel
+---@param canvasWidth integer
+---@param canvasHeight integer
+---@return love.Quad
 function Processor.createQuad(cel, canvasWidth, canvasHeight)
     return love.graphics.newQuad(
         cel.x, 
@@ -86,6 +155,9 @@ function Processor.createQuad(cel, canvasWidth, canvasHeight)
 end
 
 -- Convert an entire Aseprite frame to a Love2D Image
+---@param frame Aseprite.AsepriteFrame
+---@param asepriteFile Aseprite.AsepriteFile
+---@return love.Image
 function Processor.frameToImage(frame, asepriteFile)
     local canvasWidth = asepriteFile.canvasWidth
     local canvasHeight = asepriteFile.canvasHeight
@@ -150,6 +222,8 @@ function Processor.frameToImage(frame, asepriteFile)
 end
 
 -- Convert Aseprite blend mode to Love2D blend mode
+---@param asepriteBlendMode integer
+---@return love.BlendMode|string
 function Processor.convertBlendMode(asepriteBlendMode)
     local blendModes = {
         [0] = "alpha",      -- Normal
@@ -172,6 +246,8 @@ function Processor.convertBlendMode(asepriteBlendMode)
 end
 
 -- Create a sprite sheet from all frames
+---@param asepriteFile Aseprite.AsepriteFile
+---@return love.Image, love.Quad[]
 function Processor.createSpriteSheet(asepriteFile)
     local frames = asepriteFile.frames
     local frameCount = #frames
@@ -229,6 +305,8 @@ function Processor.createSpriteSheet(asepriteFile)
 end
 
 -- Create animation data from Aseprite tags
+---@param asepriteFile Aseprite.AsepriteFile
+---@return table<string, Processor.Animation>
 function Processor.createAnimations(asepriteFile)
     local animations = {}
     
@@ -278,7 +356,28 @@ function Processor.createAnimations(asepriteFile)
     return animations
 end
 
+-- Sprite type
+---@class Processor.Sprite
+---@field spriteSheet love.Image
+---@field quads love.Quad[]
+---@field animations table<string, Processor.Animation>
+---@field canvasWidth integer
+---@field canvasHeight integer
+---@field frameCount integer
+---@field currentAnimation string|nil
+---@field currentFrame integer
+---@field animationTime number
+---@field isPlaying boolean
+---@field setAnimation fun(self:Processor.Sprite, animationName:string):boolean
+---@field play fun(self:Processor.Sprite)
+---@field pause fun(self:Processor.Sprite)
+---@field stop fun(self:Processor.Sprite)
+---@field update fun(self:Processor.Sprite, dt:number)
+---@field draw fun(self:Processor.Sprite, x?:number, y?:number, r?:number, sx?:number, sy?:number, ox?:number, oy?:number, kx?:number, ky?:number)
+
 -- Create a complete Love2D sprite object
+---@param asepriteFile Aseprite.AsepriteFile
+---@return Processor.Sprite
 function Processor.createSprite(asepriteFile)
     local spriteSheet, quads = Processor.createSpriteSheet(asepriteFile)
     local animations = Processor.createAnimations(asepriteFile)

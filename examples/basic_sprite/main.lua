@@ -62,6 +62,18 @@ function love.draw()
         love.graphics.setColor(1, 1, 1, 1)
         sprite:draw(x, y, 0, scale, scale)
         
+        -- Draw the whole spritesheet as a preview
+        if sprite.spriteSheet then
+            local sheet = sprite.spriteSheet
+            local sw, sh = sheet:getWidth(), sheet:getHeight()
+            local maxW = love.graphics.getWidth() * 0.4
+            local maxH = love.graphics.getHeight() * 0.4
+            local s = math.min(1, maxW / sw, maxH / sh)
+            love.graphics.setColor(1, 1, 1, 1)
+            love.graphics.print("Spritesheet preview:", 10, 110)
+            love.graphics.draw(sheet, 10, 130, 0, s, s)
+        end
+        
         -- Draw some debug information
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.print("Current Animation: " .. (sprite.currentAnimation or "None"), 10, 10)

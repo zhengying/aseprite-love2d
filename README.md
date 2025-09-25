@@ -21,6 +21,8 @@ A comprehensive Love2D port of AsepriteDotNet that allows you to load and use As
 local AsepriteLove2D = require('aseprite-love2d')
 ```
 
+- Requirements: Love2D 11.0 or newer (uses love.data.decompress for zlib)
+
 ## Quick Start
 
 ### Basic Sprite Loading
@@ -121,6 +123,15 @@ Loads an Aseprite file and returns raw parsed data.
 - `asepriteFile` (table): Raw Aseprite file data
 - `error` (string): Error message if loading failed
 
+#### `AsepriteLove2D.loadFileData(data)`
+Parses an Aseprite file from binary data and returns raw parsed data.
+
+**Parameters:**
+- `data` (string): Binary data of the .aseprite file
+
+**Returns:**
+- `asepriteFile` (table): Raw Aseprite file data
+
 #### `AsepriteLove2D.createSpriteSheet(asepriteFile)`
 Creates a sprite sheet and quads from parsed Aseprite data.
 
@@ -139,6 +150,15 @@ Creates animation data from Aseprite tags.
 
 **Returns:**
 - `animations` (table): Dictionary of animation data keyed by tag name
+
+#### `AsepriteLove2D.readTags(filePath)`
+Reads tag information from an Aseprite file without fully parsing all image data.
+
+**Parameters:**
+- `filePath` (string): Path to the .aseprite file
+
+**Returns:**
+- `tags` (table): Array of tag objects with name, range, and loop direction
 
 ### Sprite Object Methods
 
@@ -268,7 +288,7 @@ See the `examples/` directory for complete working examples:
 - Animation tags with proper timing
 - Frame duration and loop directions
 - Sprite sheet generation
-- Zlib compression
+- Zlib compression via Love2D's `love.data.decompress`
 
 ### ⚠️ Partially Supported
 - Some blend modes fall back to alpha blending
@@ -299,6 +319,9 @@ See the `examples/` directory for complete working examples:
 - Check that the animation name matches the tag name in Aseprite
 - Use `print()` to list available animations
 
+**Decompression errors**
+- This library relies on Love2D's `love.data.decompress` for zlib. Ensure you're on Love2D 11.0+ and that your build enables this module.
+
 **Poor performance**
 - Avoid loading large sprites during gameplay
 - Consider using smaller sprite sheets
@@ -310,7 +333,7 @@ See the `examples/` directory for complete working examples:
 - Ensure you're not applying additional transformations that use linear interpolation
 
 **Missing layers in multi-layer sprites**
-- The library now fully supports linked cels (cel type 1) which are commonly used in Aseprite
+- The library fully supports linked cels (cel type 1) commonly used in Aseprite
 - Ensure all layers are visible in your Aseprite file
 - Check layer opacity settings - transparent layers won't be rendered
 
