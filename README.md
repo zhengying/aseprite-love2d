@@ -1,6 +1,6 @@
 # Aseprite Love2D Library
 
-A comprehensive Love2D port of AsepriteDotNet that allows you to load and use Aseprite files directly in your Love2D games.
+A comprehensive Love2D port of [AsepriteDotNet](https://github.com/AristurtleDev/AsepriteDotNet) that allows you to load and use Aseprite files directly in your Love2D games.  
 
 ## Features
 

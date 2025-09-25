@@ -1,6 +1,6 @@
 --[[
 AsepriteLove2D - A Love2D port of AsepriteDotNet
-Copyright (c) 2024. Licensed under the MIT license.
+Copyright (c) 2025. Licensed under the MIT license.
 
 A comprehensive Aseprite file parser for Love2D that maintains the same granularity
 as the original C# implementation while adapting output types for Love2D.
