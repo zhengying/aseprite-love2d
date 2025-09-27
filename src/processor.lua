@@ -164,7 +164,7 @@ function Processor.frameToImage(frame, asepriteFile)
     local colorDepth = asepriteFile.colorDepth
     
     -- Create a canvas to composite all visible cels
-    local canvas = love.graphics.newCanvas(canvasWidth, canvasHeight)
+    local canvas = love.graphics.newCanvas(canvasWidth, canvasHeight, { dpiscale = 1 })
     local oldCanvas = love.graphics.getCanvas()
     
     love.graphics.setCanvas(canvas)
@@ -267,7 +267,7 @@ function Processor.createSpriteSheet(asepriteFile)
     local sheetHeight = rows * canvasHeight
     
     -- Create sprite sheet canvas
-    local canvas = love.graphics.newCanvas(sheetWidth, sheetHeight)
+    local canvas = love.graphics.newCanvas(sheetWidth, sheetHeight, { dpiscale = 1 })
     local oldCanvas = love.graphics.getCanvas()
     
     love.graphics.setCanvas(canvas)
